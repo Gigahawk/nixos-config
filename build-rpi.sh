@@ -3,38 +3,38 @@
 MOUNT_DIR=".pi-mount"
 
 while [[ $# -gt 0 ]]; do
-  case $1 in
-  -h | --host)
-    HOST="$2"
-    shift # past argument
-    shift # past value
-    ;;
-  -k | --key)
-    SSH_KEY="$2"
-    shift # past argument
-    shift # past value
-    ;;
-  --cores)
-    CORES="$2"
-    shift # past argument
-    shift # past value
-    ;;
-  --max-jobs)
-    MAX_JOBS="$2"
-    shift # past argument
-    shift # past value
-    ;;
-  esac
+	case $1 in
+	-h | --host)
+		HOST="$2"
+		shift # past argument
+		shift # past value
+		;;
+	-k | --key)
+		SSH_KEY="$2"
+		shift # past argument
+		shift # past value
+		;;
+	--cores)
+		CORES="$2"
+		shift # past argument
+		shift # past value
+		;;
+	--max-jobs)
+		MAX_JOBS="$2"
+		shift # past argument
+		shift # past value
+		;;
+	esac
 done
 
 if [[ -z $HOST ]]; then
-  echo "No host specified, exiting"
-  exit 1
+	echo "No host specified, exiting"
+	exit 1
 fi
 
 if [[ -z $SSH_KEY ]]; then
-  echo "No host key specified, exiting"
-  exit 1
+	echo "No host key specified, exiting"
+	exit 1
 fi
 
 echo "Building host '${HOST}', with builders '${BUILDERS}', then injecting key ${SSH_KEY}"
@@ -43,11 +43,11 @@ actual_pubkey=$(ssh-keygen -y -f "$SSH_KEY")
 expected_pubkey=$(nix eval --file secrets/secrets.nix --json | jq -r ".systems.$HOST")
 
 if [[ $actual_pubkey != "$expected_pubkey"* ]]; then
-  echo "Wrong host key specified, got:"
-  echo "$actual_pubkey"
-  echo "Expected:"
-  echo "$expected_pubkey"
-  exit 1
+	echo "Wrong host key specified, got:"
+	echo "$actual_pubkey"
+	echo "Expected:"
+	echo "$expected_pubkey"
+	exit 1
 fi
 
 echo -e "\nDeleting existing images"

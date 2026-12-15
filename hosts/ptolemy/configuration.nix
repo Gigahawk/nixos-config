@@ -382,7 +382,10 @@
     createHome = true;
   };
 
-  services.postgresql.dataDir = "/mnt/pool/postgres";
+  services.postgresql = {
+    dataDir = "/mnt/pool/postgres";
+    package = pkgs.postgresql_15;
+  };
   # Temporarily enable postgres for backup restore
   # The extensions are needed to prevent errors when trying to restore
   #https://github.com/NixOS/nixpkgs/blob/nixos-25.05/nixos/modules/services/web-apps/immich.nix

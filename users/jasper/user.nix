@@ -78,6 +78,8 @@
       animation = "matrix";
       bigclock = "en";
       clock = "%c";
+      # TODO: remove when https://github.com/NixOS/nixpkgs/pull/601969 is merged to nixos-unstable
+      tty = lib.mkDefault 1;
     };
   };
 

@@ -26,6 +26,7 @@
     prusa-slicer
     remmina
     signal-desktop
+    solidcraft
     spacenavd
     vlc
     wl-clipboard

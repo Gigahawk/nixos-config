@@ -17,6 +17,10 @@ let
 
 in
 {
+  imports = [
+    inputs.noctalia.homeModules.default
+    inputs.umbriel.homeModules.default
+  ];
   home.username = "jasper";
   home.homeDirectory = "/home/jasper";
 
@@ -149,6 +153,64 @@ in
       scroll_right = "l";
     };
   };
+
+  programs.noctalia = {
+    enable = desktop;
+    settings = {
+      # This may also be a string or path to a .toml file.
+      theme = {
+        mode = "dark";
+        source = "builtin";
+        builtin = "Catppuccin";
+      };
+
+      #wallpaper = {
+      #  enabled = true;
+      #  default.path = "/path/to/wallpapers/wallpaper.png";
+      #};
+    };
+
+  };
+
+  programs.umbriel =
+    let
+      term = "ghostty";
+    in
+    {
+      enable = true;
+      settings = {
+        include.files = [
+          "${config.programs.umbriel.package}/share/umbriel/config.toml"
+        ];
+        # lets Noctalia theme it despite the read-only config
+        include.optional.files = [ "~/.config/umbriel/noctalia.toml" ];
+
+        general.autostart = [ "noctalia" ];
+        keybinds = {
+
+          "Mod" = "unbind";
+          "Mod+D" = "panel-toggle launcher";
+
+          "Mod+Return" = "spawn ${term}";
+          "Mod+Space" = "spawn:noctalia msg panel-toggle launcher";
+          "Mod+Shift+Question" = "cheatsheet-toggle";
+
+          "Mod+Shift+Left" = "window-move-left";
+          "Mod+Shift+H" = "window-move-left";
+          "Mod+Shift+Right" = "window-move-right";
+          "Mod+Shift+L" = "window-move-right";
+          "Mod+Shift+Up" = "window-move-up";
+          "Mod+Shift+K" = "window-move-up";
+          "Mod+Shift+Down" = "window-move-down";
+          "Mod+Shift+J" = "window-move-down";
+
+        };
+
+        layout = {
+          mode = "scrolling";
+        };
+      };
+    };
 
   services.hyprpolkitagent.enable = desktop;
   wayland.windowManager.hyprland =

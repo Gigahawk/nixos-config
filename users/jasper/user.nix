@@ -92,6 +92,16 @@
     xwayland.enable = true;
   };
 
+  programs.noctalia = {
+    enable = lib.mkDefault desktop;
+    systemd.enable = lib.mkDefault desktop;
+    recommendedServices.enable = lib.mkDefault desktop;
+  };
+
+  programs.umbriel = {
+    enable = lib.mkDefault desktop;
+  };
+
   programs.obs-studio = {
     enable = lib.mkDefault desktop;
     enableVirtualCamera = true;

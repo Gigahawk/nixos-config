@@ -20,6 +20,7 @@ in
   imports = [
     inputs.noctalia.homeModules.default
     inputs.umbriel.homeModules.default
+    inputs.luciole.homeModules.default
   ];
   home.username = "jasper";
   home.homeDirectory = "/home/jasper";
@@ -211,6 +212,17 @@ in
         };
       };
     };
+
+  programs.luciole = {
+    enable = true;
+    settings = {
+      browser = {
+        view_mode = "list";
+        show_hidden = true;
+        remember_folder_views = true;
+      };
+    };
+  };
 
   services.hyprpolkitagent.enable = desktop;
   wayland.windowManager.hyprland =

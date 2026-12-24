@@ -182,6 +182,26 @@
     enable = true;
   };
 
+  services.gvfs = {
+    enable = true;
+  };
+
+  xdg.portal = {
+    enable = desktop;
+    extraPortals = [
+      inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
+      pkgs.xdg-desktop-portal-gtk
+    ];
+
+    config.common = {
+      default = [ "gtk" ];
+      "org.freedesktop.impl.portal.FileChooser" = [
+        "luciole"
+        "gtk"
+      ];
+    };
+  };
+
   users = {
     mutableUsers = false;
     users.root = {

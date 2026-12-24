@@ -15,6 +15,47 @@ let
     ];
   };
 
+  restart-dropdown = pkgs.writeShellScript "restartdropdown.sh" ''
+    term=$1
+
+    start_tmux() {
+      sessions=$(tmux ls | cut -d':' -f1)
+      if [[ ! $sessions = *"dropdown"* ]]; then
+        # Session has been killed, restart
+        tmux new-session -d -s dropdown
+      fi
+    }
+
+    user=$(whoami)
+    pids=$(ps aux | grep "$term --title=dropdown" | sed -e "/^$user/!d" -e "/grep/d" -r -e "s/$user[ \t]+([[:digit:]]{1,}).*/\1/g")
+
+    if [[ -n "$pids" ]]; then
+      while read -r pid; do
+        kill $pid
+      done <<< "$pids"
+    fi
+
+    start_tmux
+
+    nohup $term --title="dropdown" -e tmux attach -t dropdown &
+  '';
+  passmenu_umbriel = pkgs.writeShellScript "passmenu_umbriel.sh" ''
+    selected=$(gopass ls --flat | noctalia dmenu)
+
+    if [[ -z "$selected" ]]; then
+      exit 0
+    fi
+
+    if password=$(gopass cat "$selected" | head -n 1); then
+      ydotool type --escape=false "$password"
+
+      notify-send "Password Manager" "Password for '$selected' written to textbox"
+    else
+      notify-send "Password Manager" "Failed to retrieve password for '$selected'"
+      exit 1
+    fi
+  '';
+
 in
 {
   imports = [
@@ -176,40 +217,276 @@ in
   programs.umbriel =
     let
       term = "ghostty";
+      explorer = "luciole";
     in
     {
       enable = true;
       settings = {
-        include.files = [
-          "${config.programs.umbriel.package}/share/umbriel/config.toml"
-        ];
-        # lets Noctalia theme it despite the read-only config
-        include.optional.files = [ "~/.config/umbriel/noctalia.toml" ];
+        #include.files = [
+        #  "${config.programs.umbriel.package}/share/umbriel/config.toml"
+        #];
+        ## lets Noctalia theme it despite the read-only config
+        #include.optional.files = [ "~/.config/umbriel/noctalia.toml" ];
 
-        general.autostart = [ "noctalia" ];
-        keybinds = {
+        general = {
+          autostart = [ "noctalia" ];
 
-          "Mod" = "unbind";
-          "Mod+D" = "panel-toggle launcher";
-
-          "Mod+Return" = "spawn ${term}";
-          "Mod+Space" = "spawn:noctalia msg panel-toggle launcher";
-          "Mod+Shift+Question" = "cheatsheet-toggle";
-
-          "Mod+Shift+Left" = "window-move-left";
-          "Mod+Shift+H" = "window-move-left";
-          "Mod+Shift+Right" = "window-move-right";
-          "Mod+Shift+L" = "window-move-right";
-          "Mod+Shift+Up" = "window-move-up";
-          "Mod+Shift+K" = "window-move-up";
-          "Mod+Shift+Down" = "window-move-down";
-          "Mod+Shift+J" = "window-move-down";
-
+          xwayland = true;
+          xwayland_native_resolution = true;
         };
+
+        events = {
+          #lid_close = "umbriel msg output-disable eDP-1";
+          #lid_open = "umbriel msg output-enable eDP-1";
+        };
+
+        screencast = {
+          # disable_dynamic_confirmation = true;
+        };
+
+        screenshot = {
+          show_region_hint = true;
+          show_region_dimensions = true;
+          freeze_screen = true;
+          confirm_region = true;
+          path = "~/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png";
+          save_to_file = true;
+          copy_to_clipboard = true;
+        };
+
+        appearance = {
+          # TODO: Unknown key???
+          # corner_shape = "smooth";
+
+          shadow = {
+            enabled = true;
+            softness = 10;
+            offset_x = 2;
+            offset_y = 2;
+          };
+
+          blur = {
+            radius = 3;
+            # client_requests = true;
+          };
+
+          title_bar = {
+            # mode = "on";
+          };
+        };
+
+        input = {
+          # x11_input_allow = false;
+          # tiled_edge_resize = false;
+
+          keyboard = {
+            numlock_toggle = true;
+          };
+
+          focus = {
+            follows_mouse = "sloppy";
+            # hover_raises = false;
+            # hover_raise_delay_ms = 500;
+            # refocus_raises = false;
+          };
+
+          touch = {
+            # enabled = true;
+            # map_to_output = "eDP-1";
+          };
+
+          touchpad = {
+            gestures = {
+              four_finger = {
+                up = "overview";
+                down = "overview_spread";
+              };
+            };
+          };
+        };
+
+        global_shortcuts = {
+          #"org.example.App" = {
+          #  "push-to-talk" = "Mod+Shift+M";
+          #  "toggle-overlay" = "";
+          #};
+        };
+
+        keybinds =
+          let
+            norepeat = action: {
+              inherit action;
+              repeat = false;
+            };
+            allowwhenlocked = action: {
+              inherit action;
+              allow_when_locked = true;
+            };
+
+          in
+          {
+
+            # Applications and session
+            # "Print" = "screenshot-output";
+            # "Mod+Print" = "screenshot-region";
+            # "Shift+Print" = "screenshot-all";
+            # "Ctrl+Print" = "screenshot-window";
+            # "Alt+Print" = "screenshot-output DP-1";
+
+            "Mod+Return" = norepeat "spawn ${term}";
+            "Mod+D" = norepeat "spawn noctalia msg panel-toggle launcher";
+            "Mod+Q" = norepeat "window-close";
+            # "Mod+Escape" = "session-quit";
+            "Mod+Shift+Escape" = (norepeat "shortcuts-inhibit-toggle") // {
+              allow_when_inhibited = true;
+            };
+
+            # Media, volume and brightness keys from any input device, routed through the
+            # Noctalia shell so its OSDs show. Safe while the session is locked.
+            # https://docs.noctalia.dev/noctalia/compositor-settings/umbriel
+            "XF86AudioRaiseVolume" = allowwhenlocked "spawn noctalia msg volume-up";
+            "XF86AudioLowerVolume" = allowwhenlocked "spawn noctalia msg volume-down";
+            "XF86AudioMute" = (allowwhenlocked "spawn noctalia msg volume-mute") // {
+              repeat = false;
+            };
+            "XF86AudioPlay" = (allowwhenlocked "spawn noctalia msg media toggle") // {
+              repeat = false;
+            };
+            "XF86AudioNext" = allowwhenlocked "spawn noctalia msg media next";
+            "XF86AudioPrev" = allowwhenlocked "spawn noctalia msg media previous";
+            "XF86MonBrightnessUp" = allowwhenlocked "spawn noctalia msg brightness-up";
+            "XF86MonBrightnessDown" = allowwhenlocked "spawn noctalia msg brightness-down";
+
+            # Focus and movement
+            "Mod+Left" = "window-focus-left";
+            "Mod+Down" = "window-focus-down";
+            "Mod+Up" = "window-focus-up";
+            "Mod+Right" = "window-focus-right";
+            "Mod+H" = "window-focus-left";
+            "Mod+J" = "window-focus-down";
+            "Mod+K" = "window-focus-up";
+            "Mod+L" = "window-focus-right";
+            "Mod+F1" = "window-focus-next";
+            #"Mod+Shift+Left" = "column-move-left";
+            "Mod+Shift+Left" = "window-move-left";
+            "Mod+Shift+H" = "window-move-left";
+            "Mod+Shift+Down" = "window-move-down";
+            "Mod+Shift+J" = "window-move-down";
+            "Mod+Shift+Up" = "window-move-up";
+            "Mod+Shift+K" = "window-move-up";
+            #"Mod+Shift+Right" = "column-move-right";
+            "Mod+Shift+Right" = "window-move-right";
+            "Mod+Shift+L" = "window-move-right";
+
+            # Window state and layout
+            "Mod+Shift+Space" = norepeat "window-toggle-floating";
+            "Mod+Space" = norepeat "window-focus-switch-floating";
+            "Mod+P" = norepeat "window-toggle-pinned";
+            "Mod+M" = norepeat "window-toggle-maximize-to-edges";
+            "Mod+F" = norepeat "window-toggle-fullscreen";
+            "Mod+Ctrl+F" = norepeat "window-toggle-maximize";
+            "Mod+Alt+F" = norepeat "window-toggle-windowed-fullscreen";
+            "Mod+R" = "window-cycle-primary-extent";
+            "Mod+Shift+R" = "window-cycle-primary-extent-back";
+            "Mod+Minus" = "window-modify-primary-extent -0.02";
+            "Mod+Equal" = "window-modify-primary-extent +0.02";
+            "Mod+Ctrl+Minus" = "window-modify-secondary-extent -0.02";
+            "Mod+Ctrl+Equal" = "window-modify-secondary-extent +0.02";
+            "Mod+Comma" = "window-consume-left";
+            "Mod+Period" = "window-consume-right";
+            "Mod+Ctrl+Comma" = "window-consume-from-left";
+            "Mod+Ctrl+Period" = "window-consume-from-right";
+            # Needs layout.mode = "dwindle".
+            # "Mod+Alt+T" = "layout-toggle-split"
+            "Mod+W" = norepeat "column-toggle-tabbed";
+            "Mod+Alt+Right" = "column-focus-tab-next";
+            "Mod+Alt+Left" = "column-focus-tab-previous";
+            "Mod+WheelUp" = "window-focus-left";
+            "Mod+WheelDown" = "window-focus-right";
+            # Magnify the output under the pointer, following it.
+            "Mod+Ctrl+WheelUp" = "zoom-in";
+            "Mod+Ctrl+WheelDown" = "zoom-out";
+            "Mod+O" = norepeat "overview-toggle";
+            # TODO: window-switcher is unknown action ???
+            # "Alt+Tab" = "window-switcher-hold";
+            # "Alt+Shift+Tab" = "window-switcher-hold reverse";
+            # Optional live window overview, independent of the workspace overview.
+            # "Mod+Shift+O" = norepeat "overview-toggle spread";
+
+            # Workspaces
+            # Default binds use positional `--index` slots on the current output (for dynamic workspaces).
+            # For global named workspaces (e.g. `workspaces = ["1", "2"]` or `[[workspace]]`), drop `--index`:
+            #   "Mod+1" = "workspace-switch 1"            # jump to named workspace "1" on whichever output holds it
+            #   "Mod+1" = "workspace-switch 1 --create"   # or create "1" on demand if not declared
+            #   "Mod+Ctrl+1" = "workspace-switch 1 --pull" # move "1" onto this output, wherever it is
+            # Move the whole workspace, retaining its name, layout, and windows.
+            # "Mod+Ctrl+Page_Down" = "workspace-move-to-output-next"
+            # "Mod+Ctrl+Page_Up" = "workspace-move-to-output-previous"
+            # "Mod+Ctrl+W" = "workspace-move-to-output current WEB"
+            # Return a moved workspace (or all moved workspaces) to its home output.
+            # "Mod+Ctrl+H" = "workspace-return-home"
+            # "Mod+Ctrl+Shift+H" = "workspace-return-home --all"
+            # Swap the active workspace's windows with position 3, keeping their layout. Names stay in place.
+            # "Mod+Ctrl+3" = "workspace-swap --index 3"
+            "Mod+1" = "workspace-switch --index 1";
+            "Mod+2" = "workspace-switch --index 2";
+            "Mod+3" = "workspace-switch --index 3";
+            "Mod+4" = "workspace-switch --index 4";
+            "Mod+5" = "workspace-switch --index 5";
+            "Mod+6" = "workspace-switch --index 6";
+            "Mod+7" = "workspace-switch --index 7";
+            "Mod+8" = "workspace-switch --index 8";
+            "Mod+9" = "workspace-switch --index 9";
+            "Mod+Shift+1" = "window-move-to-workspace --index 1";
+            "Mod+Shift+2" = "window-move-to-workspace --index 2";
+            "Mod+Shift+3" = "window-move-to-workspace --index 3";
+            "Mod+Shift+4" = "window-move-to-workspace --index 4";
+            "Mod+Shift+5" = "window-move-to-workspace --index 5";
+            "Mod+Shift+6" = "window-move-to-workspace --index 6";
+            "Mod+Shift+7" = "window-move-to-workspace --index 7";
+            "Mod+Shift+8" = "window-move-to-workspace --index 8";
+            "Mod+Shift+9" = "window-move-to-workspace --index 9";
+
+            # Scratchpad
+            #"Mod+Shift+U" = norepeat "window-move-to-scratchpad";
+            "Mod+U" = norepeat "scratchpad-toggle terminal";
+            #"Mod+Ctrl+U" = norepeat "window-restore-from-scratchpad";
+            "Mod+Tab" = "scratchpad-focus-next terminal";
+
+            "Mod+E" = norepeat "spawn ${explorer}";
+            "Mod+Shift+P" = norepeat "spawn ${passmenu_umbriel}";
+
+            "Mod+Shift+Question" = "cheatsheet-toggle";
+
+          };
 
         layout = {
           mode = "scrolling";
+          extent_presets = [
+            0.333
+            0.5
+            0.667
+          ];
+
+          # What a tiled or stacking window's own maximize button does: "column" uses
+          # normal layout maximize; "edges" fills the usable area without struts, gaps,
+          # or borders. The window-toggle-maximize action is unaffected.
+          # client_maximize = "column";
+
+          scrolling = {
+            default_extent_fraction = 0.5;
+          };
         };
+
+        scratchpad = [
+          {
+            name = "terminal";
+            capture_launches = false;
+            # TODO make this work properly
+            #spawn_when_empty = restart-dropdown;
+            spawn_when_empty = term;
+          }
+        ];
       };
     };
 
@@ -314,30 +591,6 @@ in
           hyprctl dispatch fullscreen 0 unset
           hyprctl dispatch movetoworkspacesilent $special_workspace,address:$addr
         fi
-      '';
-      restart-dropdown = pkgs.writeShellScript "restartdropdown.sh" ''
-        term=$1
-
-        start_tmux() {
-          sessions=$(tmux ls | cut -d':' -f1)
-          if [[ ! $sessions = *"dropdown"* ]]; then
-            # Session has been killed, restart
-            tmux new-session -d -s dropdown
-          fi
-        }
-
-        user=$(whoami)
-        pids=$(ps aux | grep "$term --title=dropdown" | sed -e "/^$user/!d" -e "/grep/d" -r -e "s/$user[ \t]+([[:digit:]]{1,}).*/\1/g")
-
-        if [[ -n "$pids" ]]; then
-          while read -r pid; do
-            kill $pid
-          done <<< "$pids"
-        fi
-
-        start_tmux
-
-        nohup $term --title="dropdown" -e tmux attach -t dropdown &
       '';
     in
     {

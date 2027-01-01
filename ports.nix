@@ -14,6 +14,8 @@
   nix-serve-internal = 6000;
   nix-serve-external = 6001;
 
+  llama-cpp = 7070;
+
   homepage-dashboard = 8082;
   jellyfin = 8096;
   syncthing = 8384;

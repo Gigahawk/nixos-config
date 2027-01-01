@@ -706,6 +706,38 @@
     };
   };
 
+  services.llama-cpp = {
+    enable = true;
+    package = pkgs.llama-cpp-vulkan;
+    openFirewall = true;
+    settings = {
+      host = "0.0.0.0";
+      port = ports.llama-cpp;
+
+      # check the exact repo/quant on Hugging Face
+      hf-repo = "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_M";
+      alias = "qwen";
+
+      ctx-size = 32768;
+      parallel = 1;
+      fit = "on";
+      flash-attn = "on";
+      cache-type-k = "q8_0";
+      cache-type-v = "q8_0";
+      jinja = true;
+
+      #api-key-file = "/run/credentials/llama-cpp.service/api-key";
+    };
+  };
+
+  systemd.services.llama-cpp = {
+    #serviceConfig.LoadCredential = "api-key:/etc/secrets/llama-key";
+    environment = {
+      XDG_CACHE_HOME = "/var/cache/llama-cpp";
+      MESA_SHADER_CACHE_DIR = "/var/cache/llama-cpp";
+    };
+  };
+
   age.secrets = {
     #alert-outlook = {
     #  file = ../../secrets/alert-outlook.age;

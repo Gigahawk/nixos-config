@@ -186,9 +186,10 @@
 
     theme = {
       enable = true;
-      name = "dracula";
-      style = "dark";
-      transparent = false;
+      default = "dracula";
+      themes = {
+        dracula.enable = true;
+      };
     };
 
     autopairs.nvim-autopairs.enable = true;

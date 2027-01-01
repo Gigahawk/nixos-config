@@ -23,6 +23,7 @@
       "docker"
       "input"
       "video" # Allow vcgencmd to work on rpi
+      "networkmanager"
       "dialout"
       "tty"
       config.programs.ydotool.group

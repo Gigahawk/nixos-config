@@ -419,7 +419,10 @@
 
   services.netdata = {
     enable = true;
-    package = pkgs.netdataCloud;
+    # FIXME: Cloud package contains a non-free frontend that needs to be fetched from
+    # archive.org, which seems to be block github actions?
+    #package = pkgs.netdataCloud;
+    package = pkgs.netdata;
     config = {
       global = {
         # uncomment to reduce memory to 32 MB
